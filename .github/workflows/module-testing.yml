@@ -1,0 +1,125 @@
+name: Module Testing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  format:
+    name: Format Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Verify Terraform formatting
+        run: terraform fmt -check -recursive -diff
+
+  validate:
+    name: Validate (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    needs: format
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - modules/resource-group
+          - modules/resource-group/examples/resource-group
+          - modules/virtual-network
+          - modules/virtual-network/examples/virtual-network
+          - modules/network-security-group
+          - modules/network-security-group/examples/network-security-group
+          - modules/subnet
+          - modules/subnet/examples/subnet
+          - modules/virtual-machine
+          - modules/virtual-machine/examples/virtual-machine
+          - modules/storage-account
+          - modules/storage-account/examples/storage-account
+          - modules/key-vault
+          - modules/key-vault/examples/key-vault
+          - modules/private-endpoint
+          - modules/private-endpoint/examples/private-endpoint
+          - build-scripts
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Cache Terraform provider plugins
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: ${{ runner.os }}-tf-plugins-${{ hashFiles('**/providers.tf', '**/main.tf') }}
+          restore-keys: |
+            ${{ runner.os }}-tf-plugins-
+
+      - name: Initialize & Validate
+        working-directory: ${{ matrix.target }}
+        env:
+          TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
+        run: |
+          mkdir -p "${TF_PLUGIN_CACHE_DIR}"
+          terraform init -backend=false
+          terraform validate
+
+  test:
+    name: Module Tests (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    needs: format
+
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - modules/resource-group/examples/resource-group
+          - modules/virtual-network/examples/virtual-network
+          - modules/network-security-group/examples/network-security-group
+          - modules/subnet/examples/subnet
+          - modules/virtual-machine/examples/virtual-machine
+          - modules/storage-account/examples/storage-account
+          - modules/key-vault/examples/key-vault
+          - modules/private-endpoint/examples/private-endpoint
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Run Terraform Test
+        working-directory: ${{ matrix.module }}
+        run: |
+          terraform init -backend=false
+          terraform test -verbose

@@ -1,0 +1,5 @@
+appname     = "stest"
+location    = "eastus2"
+environment = "nonprod"
+function    = "platform"
+index       = "01"
