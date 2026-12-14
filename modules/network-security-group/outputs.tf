@@ -18,7 +18,7 @@ output "tags" {
   value       = local.tags
 }
 
-output "resource" {
-  description = "Full resource object returned by the AVM Network Security Group module."
-  value       = module.avm_nsg.resource
+output "security_rules" {
+  description = "Map of security rules managed by the AVM Network Security Group module."
+  value       = module.avm_nsg.security_rules
 }

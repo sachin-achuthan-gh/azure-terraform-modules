@@ -50,7 +50,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
-          terraform_version: ${{ vars.TERRAFORM_VERSION || '1.12.2' }}
+          terraform_version: ${{ vars.TERRAFORM_VERSION || '~> 1.16' }}
           terraform_wrapper: false
 
       - name: Terraform Init
@@ -92,7 +92,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
-          terraform_version: ${{ vars.TERRAFORM_VERSION || '1.12.2' }}
+          terraform_version: ${{ vars.TERRAFORM_VERSION || '~> 1.16' }}
           terraform_wrapper: false
 
       - name: Download Plan Artifact

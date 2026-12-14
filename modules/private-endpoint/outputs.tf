@@ -13,7 +13,12 @@ output "tags" {
   value       = local.tags
 }
 
-output "resource" {
-  description = "Full resource object returned by the AVM Private Endpoint module."
-  value       = module.avm_private_endpoint.resource
+output "private_ip_addresses" {
+  description = "Private IP addresses assigned to the Private Endpoint."
+  value       = module.avm_private_endpoint.private_ip_addresses
+}
+
+output "network_interface_ids" {
+  description = "Resource IDs of the network interfaces created for the Private Endpoint."
+  value       = module.avm_private_endpoint.network_interface_ids
 }

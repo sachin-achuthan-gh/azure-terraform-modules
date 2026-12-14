@@ -26,7 +26,7 @@ module "key_vault_pe" {
 
 | Name | Version |
 | :--- | :--- |
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.12.0 |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
 | <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) | ~> 2.12 |
 
 ## Providers
@@ -66,5 +66,6 @@ No resources.
 | :--- | :--- |
 | <a name="output_id"></a> [id](#output\_id) | Resource ID of the Private Endpoint. |
 | <a name="output_name"></a> [name](#output\_name) | Name of the Private Endpoint. |
-| <a name="output_resource"></a> [resource](#output\_resource) | Full resource object returned by the AVM Private Endpoint module. |
+| <a name="output_network_interface_ids"></a> [network\_interface\_ids](#output\_network\_interface\_ids) | Resource IDs of the network interfaces created for the Private Endpoint. |
+| <a name="output_private_ip_addresses"></a> [private\_ip\_addresses](#output\_private\_ip\_addresses) | Private IP addresses assigned to the Private Endpoint. |
 <!-- END_TF_DOCS -->

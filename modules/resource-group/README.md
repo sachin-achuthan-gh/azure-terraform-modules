@@ -26,7 +26,7 @@ module "resource_group" {
 
 | Name | Version |
 | :--- | :--- |
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.12.0 |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
 | <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) | ~> 2.12 |
 
 ## Providers

@@ -139,7 +139,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
-          terraform_version: "1.12.2"
+          terraform_version: "~> 1.16"
           terraform_wrapper: false
 
       - name: Verify Terraform formatting
@@ -163,7 +163,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
-          terraform_version: "1.12.2"
+          terraform_version: "~> 1.16"
           terraform_wrapper: false
 
       - name: Cache Terraform provider plugins
@@ -208,7 +208,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
-          terraform_version: "1.12.2"
+          terraform_version: "~> 1.16"
           terraform_wrapper: false
 
       - name: Run Terraform Test

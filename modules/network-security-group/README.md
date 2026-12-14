@@ -36,7 +36,7 @@ module "app_nsg" {
 
 | Name | Version |
 | :--- | :--- |
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.12.0 |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
 | <a name="requirement_azapi"></a> [azapi](#requirement\_azapi) | ~> 2.12 |
 
 ## Providers
@@ -71,5 +71,5 @@ No resources.
 | <a name="output_id"></a> [id](#output\_id) | Resource ID of the Network Security Group. |
 | <a name="output_location"></a> [location](#output\_location) | Azure region of the Network Security Group. |
 | <a name="output_name"></a> [name](#output\_name) | Name of the Network Security Group. |
-| <a name="output_resource"></a> [resource](#output\_resource) | Full resource object returned by the AVM Network Security Group module. |
+| <a name="output_security_rules"></a> [security\_rules](#output\_security\_rules) | Map of security rules managed by the AVM Network Security Group module. |
 <!-- END_TF_DOCS -->
