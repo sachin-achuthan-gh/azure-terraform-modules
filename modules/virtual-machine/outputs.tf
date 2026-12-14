@@ -20,7 +20,7 @@ output "identity_principal_id" {
 
 output "data_disk_ids" {
   description = "Map of data disk keys to their Managed Disk resource IDs."
-  value       = { for k, disk in module.avm_virtual_machine.data_disk_managed_disks : k => disk.id }
+  value       = { for k, disk in module.avm_virtual_machine.data_disks : k => disk.id }
 }
 
 output "tags" {

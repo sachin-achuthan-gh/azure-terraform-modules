@@ -186,8 +186,9 @@ jobs:
   test:
     name: Module Tests (${{ matrix.module }})
     runs-on: ubuntu-latest
-    needs: [format, detect-changes]
+    needs: [format, detect-changes, validate]
     if: needs.detect-changes.outputs.has_modules == 'true'
+    environment: nonprod
 
     env:
       ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}
