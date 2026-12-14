@@ -68,7 +68,7 @@ Avoid storing long-lived `ARM_CLIENT_SECRET` credentials in GitHub Secrets. Use 
    - `TF_VAR_ADMIN_SSH_PUBLIC_KEY` (required SSH public key for the VM)
    - `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (accepted from either **Secrets** or **Variables**; Secrets recommended to mask IDs in logs)
 4. Configure **Repository Variables** (`Settings -> Secrets and variables -> Actions -> Variables`) for reusable backend and tooling settings:
-   - **Backend & Tooling**: `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`, `TF_STATE_CONTAINER`, plus optional `TF_STATE_KEY_PREFIX`, `TF_STATE_USE_AZUREAD_AUTH` (default `true`), `TF_WORKLOAD` (default `stest`), and `TERRAFORM_VERSION` (default `1.9.8`)
+   - **Backend & Tooling**: `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`, `TF_STATE_CONTAINER`, plus optional `TF_STATE_KEY_PREFIX`, `TF_STATE_USE_AZUREAD_AUTH` (default `true`), `TF_WORKLOAD` (default `stest`), and `TERRAFORM_VERSION` (default `1.12.2`)
    - **Optional Workload Overrides**: `TF_VAR_LOCATION`, `TF_VAR_LOCATION_SHORT`, `TF_VAR_TAGS`, `TF_VAR_UNIQUE_SUFFIX_NONPROD`, `TF_VAR_UNIQUE_SUFFIX_PROD` (when omitted, values come directly from `workloads/<workload>/<env>.tfvars`)
 5. Create GitHub Environments `nonprod` and `prod` (`Settings -> Environments`) and add **Required reviewers** on `prod` (and optionally `nonprod`) so [`terraform-deploy.yml`](../.github/workflows/terraform-deploy.yml) promotes `nonprod` first and applies `prod` only upon manual approval.
 

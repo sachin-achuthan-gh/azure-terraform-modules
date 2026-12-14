@@ -1,6 +1,6 @@
 # `azure-terraform-modules`
 
-[![Terraform >= 1.9](https://img.shields.io/badge/Terraform-%3E%3D%201.9.0-623CE4?logo=terraform&logoColor=white)](https://developer.hashicorp.com/terraform)
+[![Terraform >= 1.12](https://img.shields.io/badge/Terraform-%3E%3D%201.12.0-623CE4?logo=terraform&logoColor=white)](https://developer.hashicorp.com/terraform)
 [![Azure Verified Modules](https://img.shields.io/badge/Azure-Verified%20Modules-0078D4?logo=microsoftazure&logoColor=white)](https://azure.github.io/Azure-Verified-Modules/)
 [![AzureRM ~> 4.0](https://img.shields.io/badge/AzureRM-~%3E%204.0-0078D4?logo=microsoftazure&logoColor=white)](https://registry.terraform.io/providers/hashicorp/azurerm/latest)
 [![AzAPI ~> 2.12](https://img.shields.io/badge/AzAPI-~%3E%202.12-0078D4?logo=microsoftazure&logoColor=white)](https://registry.terraform.io/providers/azure/azapi/latest)
