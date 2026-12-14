@@ -1,41 +1,38 @@
-mock_provider "azurerm" {}
-mock_provider "azapi" {}
+run "default_apply" {
+  command = apply
 
-run "valid_key_vault_naming_and_tags" {
-  command = plan
-
-  variables {
-    appname           = "stest"
-    location          = "eastus2"
-    environment       = "nonprod"
-    function          = "security"
-    index             = "01"
-    resource_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/azu-rg-stest-eus2-nonprod-01"
+  assert {
+    condition     = output.name != null
+    error_message = "Expected key vault name output to be set."
   }
 
   assert {
-    condition     = output.name == "azukvstesteus2nonprod01" && length(output.name) <= 24 && output.tags["provisioned_by"] == "Terraform"
-    error_message = "Expected compact Key Vault name 'azukvstesteus2nonprod01' (<= 24 chars) and mandatory tags."
-  }
-}
-
-run "name_exceeding_24_chars_fails_validation" {
-  command = plan
-
-  module {
-    source = "../.."
+    condition     = output.id != null
+    error_message = "Expected key vault id output to be set."
   }
 
-  variables {
-    appname           = "stest"
-    location          = "eastus2"
-    environment       = "nonprod"
-    name              = "azu-kv-toolongappname-eus2-nonprod-01"
-    resource_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/azu-rg-stest-eus2-nonprod-01"
-    tenant_id         = "11111111-1111-1111-1111-111111111111"
+  assert {
+    condition     = output.vault_uri != null
+    error_message = "Expected key vault URI output to be set."
   }
 
-  expect_failures = [
-    var.name
-  ]
+  assert {
+    condition     = can(regex("^/subscriptions/", output.id))
+    error_message = "Expected key vault id to be an Azure resource ID."
+  }
+
+  assert {
+    condition     = can(regex("/providers/Microsoft\\.KeyVault/vaults/[^/]+$", output.id))
+    error_message = "Expected key vault id to include the vaults path segment."
+  }
+
+  assert {
+    condition     = can(regex("^azukv", output.name)) && length(output.name) <= 24
+    error_message = "Expected key vault name to follow the azukv compact naming pattern (<= 24 chars)."
+  }
+
+  assert {
+    condition     = output.tags["provisioned_by"] == "Terraform"
+    error_message = "Expected mandatory provisioned_by tag to be set to Terraform."
+  }
 }

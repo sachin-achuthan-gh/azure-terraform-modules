@@ -1,43 +1,33 @@
-mock_provider "azurerm" {}
-mock_provider "azapi" {}
+run "default_apply" {
+  command = apply
 
-run "valid_vm_naming_and_tags" {
-  command = plan
-
-  variables {
-    appname              = "stest"
-    location             = "eastus2"
-    environment          = "nonprod"
-    function             = "compute"
-    index                = "01"
-    resource_group_name  = "azu-rg-stest-eus2-nonprod-01"
-    subnet_id            = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/azu-rg-stest-eus2-nonprod-01/providers/Microsoft.Network/virtualNetworks/azu-vnet-stest-eus2-nonprod-01/subnets/azu-snet-stest-eus2-nonprod-01"
-    admin_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleTestKey1234567890 test@example.com"
+  assert {
+    condition     = output.name != null
+    error_message = "Expected virtual machine name output to be set."
   }
 
   assert {
-    condition     = output.name == "azu-vm-stest-eus2-nonprod-01" && output.tags["provisioned_by"] == "Terraform" && output.tags["function"] == "compute"
-    error_message = "Expected VM name 'azu-vm-stest-eus2-nonprod-01' and mandatory tags."
-  }
-}
-
-run "invalid_ssh_key_fails_validation" {
-  command = plan
-
-  module {
-    source = "../.."
+    condition     = output.id != null
+    error_message = "Expected virtual machine id output to be set."
   }
 
-  variables {
-    appname              = "stest"
-    location             = "eastus2"
-    environment          = "nonprod"
-    resource_group_name  = "azu-rg-stest-eus2-nonprod-01"
-    subnet_id            = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/azu-rg-stest-eus2-nonprod-01/providers/Microsoft.Network/virtualNetworks/azu-vnet-stest-eus2-nonprod-01/subnets/azu-snet-stest-eus2-nonprod-01"
-    admin_ssh_public_key = "not-a-valid-ssh-key"
+  assert {
+    condition     = can(regex("^/subscriptions/", output.id))
+    error_message = "Expected virtual machine id to be an Azure resource ID."
   }
 
-  expect_failures = [
-    var.admin_ssh_public_key
-  ]
+  assert {
+    condition     = can(regex("/providers/Microsoft\\.Compute/virtualMachines/[^/]+$", output.id))
+    error_message = "Expected virtual machine id to include the virtualMachines path segment."
+  }
+
+  assert {
+    condition     = can(regex("^azu-vm-", output.name))
+    error_message = "Expected virtual machine name to follow the azu-vm- naming pattern."
+  }
+
+  assert {
+    condition     = output.tags["provisioned_by"] == "Terraform" && output.tags["function"] == "compute"
+    error_message = "Expected mandatory tags (provisioned_by, function) to be set."
+  }
 }

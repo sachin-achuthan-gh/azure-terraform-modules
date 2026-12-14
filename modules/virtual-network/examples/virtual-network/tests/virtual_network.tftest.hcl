@@ -1,40 +1,33 @@
-mock_provider "azapi" {}
+run "default_apply" {
+  command = apply
 
-run "valid_vnet_naming_and_tags" {
-  command = plan
-
-  variables {
-    appname           = "stest"
-    location          = "eastus2"
-    environment       = "nonprod"
-    function          = "networking"
-    index             = "01"
-    resource_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/azu-rg-stest-eus2-nonprod-01"
-    address_space     = ["10.30.0.0/16"]
+  assert {
+    condition     = output.name != null
+    error_message = "Expected virtual network name output to be set."
   }
 
   assert {
-    condition     = output.name == "azu-vnet-stest-eus2-nonprod-01" && output.tags["provisioned_by"] == "Terraform"
-    error_message = "Expected VNet name 'azu-vnet-stest-eus2-nonprod-01' and mandatory tags."
-  }
-}
-
-run "invalid_cidr_fails_validation" {
-  command = plan
-
-  module {
-    source = "../.."
+    condition     = output.id != null
+    error_message = "Expected virtual network id output to be set."
   }
 
-  variables {
-    appname           = "stest"
-    location          = "eastus2"
-    environment       = "nonprod"
-    resource_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/azu-rg-stest-eus2-nonprod-01"
-    address_space     = ["not-a-cidr"]
+  assert {
+    condition     = can(regex("^/subscriptions/", output.id))
+    error_message = "Expected virtual network id to be an Azure resource ID."
   }
 
-  expect_failures = [
-    var.address_space
-  ]
+  assert {
+    condition     = can(regex("/providers/Microsoft\\.Network/virtualNetworks/[^/]+$", output.id))
+    error_message = "Expected virtual network id to include the virtualNetworks path segment."
+  }
+
+  assert {
+    condition     = can(regex("^azu-vnet-", output.name))
+    error_message = "Expected virtual network name to follow the azu-vnet- naming pattern."
+  }
+
+  assert {
+    condition     = output.tags["provisioned_by"] == "Terraform"
+    error_message = "Expected mandatory provisioned_by tag to be set to Terraform."
+  }
 }

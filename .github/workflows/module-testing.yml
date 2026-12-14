@@ -2,12 +2,31 @@ name: Module Testing
 
 on:
   push:
-    branches: [main]
+    paths:
+      - "modules/**"
   pull_request:
-    branches: [main]
+    paths:
+      - "modules/**"
   workflow_dispatch:
+    inputs:
+      module:
+        description: "Module to test (or all)"
+        required: false
+        type: choice
+        default: "all"
+        options:
+          - all
+          - resource-group
+          - virtual-network
+          - network-security-group
+          - subnet
+          - virtual-machine
+          - storage-account
+          - key-vault
+          - private-endpoint
 
 permissions:
+  id-token: write
   contents: read
 
 concurrency:
@@ -19,6 +38,96 @@ env:
   TF_INPUT: "false"
 
 jobs:
+  detect-changes:
+    name: Detect Changed Modules
+    runs-on: ubuntu-latest
+    outputs:
+      validate_targets: ${{ steps.filter.outputs.validate_targets }}
+      test_modules: ${{ steps.filter.outputs.test_modules }}
+      has_modules: ${{ steps.filter.outputs.has_modules }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Identify changed modules
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_MODULE: ${{ inputs.module || 'all' }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+
+          ALL_MODULES=(
+            "resource-group"
+            "virtual-network"
+            "network-security-group"
+            "subnet"
+            "virtual-machine"
+            "storage-account"
+            "key-vault"
+            "private-endpoint"
+          )
+
+          SELECTED_MODULES=()
+
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            if [[ "${DISPATCH_MODULE}" == "all" ]]; then
+              SELECTED_MODULES=("${ALL_MODULES[@]}")
+            else
+              SELECTED_MODULES=("${DISPATCH_MODULE}")
+            fi
+          else
+            if [[ "${EVENT_NAME}" == "pull_request" ]]; then
+              CHANGED_FILES=$(git diff --name-only "${PR_BASE_SHA}" "${PR_HEAD_SHA}")
+            elif [[ "${PUSH_BEFORE_SHA}" != "0000000000000000000000000000000000000000" && -n "${PUSH_BEFORE_SHA}" ]]; then
+              CHANGED_FILES=$(git diff --name-only "${PUSH_BEFORE_SHA}" "${CURRENT_SHA}")
+            elif git rev-parse --verify "origin/${DEFAULT_BRANCH}" >/dev/null 2>&1 && [[ "$(git rev-parse "origin/${DEFAULT_BRANCH}")" != "$(git rev-parse "${CURRENT_SHA}")" ]]; then
+              CHANGED_FILES=$(git diff --name-only "origin/${DEFAULT_BRANCH}...${CURRENT_SHA}")
+            elif git rev-parse --verify "${CURRENT_SHA}~1" >/dev/null 2>&1; then
+              CHANGED_FILES=$(git diff --name-only "${CURRENT_SHA}~1" "${CURRENT_SHA}")
+            else
+              CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r "${CURRENT_SHA}")
+            fi
+
+            echo "Changed files:"
+            printf '%s\n' "${CHANGED_FILES}"
+
+            for mod in "${ALL_MODULES[@]}"; do
+              if printf '%s\n' "${CHANGED_FILES}" | grep -qE "^modules/${mod}/"; then
+                SELECTED_MODULES+=("${mod}")
+              fi
+            done
+          fi
+
+          VALIDATE_JSON="[]"
+          TEST_JSON="[]"
+          HAS_MODULES="false"
+
+          if [[ ${#SELECTED_MODULES[@]} -gt 0 ]]; then
+            HAS_MODULES="true"
+            VALIDATE_ITEMS=()
+            TEST_ITEMS=()
+            for mod in "${SELECTED_MODULES[@]}"; do
+              VALIDATE_ITEMS+=("modules/${mod}" "modules/${mod}/examples/${mod}")
+              TEST_ITEMS+=("modules/${mod}/examples/${mod}")
+            done
+            VALIDATE_JSON=$(printf '%s\n' "${VALIDATE_ITEMS[@]}" | jq -R . | jq -s -c .)
+            TEST_JSON=$(printf '%s\n' "${TEST_ITEMS[@]}" | jq -R . | jq -s -c .)
+          fi
+
+          echo "has_modules=${HAS_MODULES}" | tee -a "${GITHUB_OUTPUT}"
+          echo "validate_targets=${VALIDATE_JSON}" | tee -a "${GITHUB_OUTPUT}"
+          echo "test_modules=${TEST_JSON}" | tee -a "${GITHUB_OUTPUT}"
+
   format:
     name: Format Check
     runs-on: ubuntu-latest
@@ -39,29 +148,13 @@ jobs:
   validate:
     name: Validate (${{ matrix.target }})
     runs-on: ubuntu-latest
-    needs: format
+    needs: [format, detect-changes]
+    if: needs.detect-changes.outputs.has_modules == 'true'
 
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - modules/resource-group
-          - modules/resource-group/examples/resource-group
-          - modules/virtual-network
-          - modules/virtual-network/examples/virtual-network
-          - modules/network-security-group
-          - modules/network-security-group/examples/network-security-group
-          - modules/subnet
-          - modules/subnet/examples/subnet
-          - modules/virtual-machine
-          - modules/virtual-machine/examples/virtual-machine
-          - modules/storage-account
-          - modules/storage-account/examples/storage-account
-          - modules/key-vault
-          - modules/key-vault/examples/key-vault
-          - modules/private-endpoint
-          - modules/private-endpoint/examples/private-endpoint
-          - build-scripts
+        target: ${{ fromJson(needs.detect-changes.outputs.validate_targets) }}
 
     steps:
       - name: Checkout repository
@@ -93,20 +186,20 @@ jobs:
   test:
     name: Module Tests (${{ matrix.module }})
     runs-on: ubuntu-latest
-    needs: format
+    needs: [format, detect-changes]
+    if: needs.detect-changes.outputs.has_modules == 'true'
+
+    env:
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID || vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
 
     strategy:
       fail-fast: false
       matrix:
-        module:
-          - modules/resource-group/examples/resource-group
-          - modules/virtual-network/examples/virtual-network
-          - modules/network-security-group/examples/network-security-group
-          - modules/subnet/examples/subnet
-          - modules/virtual-machine/examples/virtual-machine
-          - modules/storage-account/examples/storage-account
-          - modules/key-vault/examples/key-vault
-          - modules/private-endpoint/examples/private-endpoint
+        module: ${{ fromJson(needs.detect-changes.outputs.test_modules) }}
 
     steps:
       - name: Checkout repository
@@ -122,4 +215,4 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: |
           terraform init -backend=false
-          terraform test -verbose
+          terraform test -var-file="vars/example.tfvars" -verbose

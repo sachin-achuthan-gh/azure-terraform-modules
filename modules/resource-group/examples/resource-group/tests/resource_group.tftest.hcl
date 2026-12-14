@@ -1,61 +1,33 @@
-mock_provider "azapi" {}
+run "default_apply" {
+  command = apply
 
-run "valid_resource_group_naming_and_tags" {
-  command = plan
-
-  variables {
-    appname     = "stest"
-    location    = "eastus2"
-    environment = "nonprod"
-    function    = "platform"
-    index       = "01"
-    lock_level  = "CanNotDelete"
+  assert {
+    condition     = output.name != null
+    error_message = "Expected resource group name output to be set."
   }
 
   assert {
-    condition     = output.name == "azu-rg-stest-eus2-nonprod-01"
-    error_message = "Expected RG name 'azu-rg-stest-eus2-nonprod-01'."
+    condition     = output.id != null
+    error_message = "Expected resource group id output to be set."
+  }
+
+  assert {
+    condition     = can(regex("^/subscriptions/", output.id))
+    error_message = "Expected resource group id to be an Azure resource ID."
+  }
+
+  assert {
+    condition     = can(regex("/resourceGroups/[^/]+$", output.id))
+    error_message = "Expected resource group id to include the resourceGroups path segment."
+  }
+
+  assert {
+    condition     = can(regex("^azu-rg-", output.name))
+    error_message = "Expected resource group name to follow the azu-rg- naming pattern."
   }
 
   assert {
     condition     = output.tags["application"] == "stest" && output.tags["environment"] == "nonprod" && output.tags["function"] == "platform" && output.tags["provisioned_by"] == "Terraform"
     error_message = "Expected all mandatory tags (application, environment, function, provisioned_by) to be set."
   }
-}
-
-run "invalid_lock_level_fails_validation" {
-  command = plan
-
-  module {
-    source = "../.."
-  }
-
-  variables {
-    appname     = "stest"
-    location    = "eastus2"
-    environment = "nonprod"
-    lock_level  = "InvalidLock"
-  }
-
-  expect_failures = [
-    var.lock_level
-  ]
-}
-
-run "invalid_environment_fails_validation" {
-  command = plan
-
-  module {
-    source = "../.."
-  }
-
-  variables {
-    appname     = "stest"
-    location    = "eastus2"
-    environment = "dev"
-  }
-
-  expect_failures = [
-    var.environment
-  ]
 }

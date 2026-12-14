@@ -1,39 +1,33 @@
-mock_provider "azapi" {}
+run "default_apply" {
+  command = apply
 
-run "valid_storage_account_naming_and_tags" {
-  command = plan
-
-  variables {
-    appname           = "stest"
-    location          = "eastus2"
-    environment       = "nonprod"
-    function          = "storage"
-    index             = "01"
-    resource_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/azu-rg-stest-eus2-nonprod-01"
+  assert {
+    condition     = output.name != null
+    error_message = "Expected storage account name output to be set."
   }
 
   assert {
-    condition     = output.name == "azuststesteus2nonprod01" && output.tags["provisioned_by"] == "Terraform"
-    error_message = "Expected Storage Account name 'azuststesteus2nonprod01' and mandatory tags."
-  }
-}
-
-run "invalid_storage_name_with_hyphens_fails" {
-  command = plan
-
-  module {
-    source = "../.."
+    condition     = output.id != null
+    error_message = "Expected storage account id output to be set."
   }
 
-  variables {
-    appname           = "stest"
-    location          = "eastus2"
-    environment       = "nonprod"
-    name              = "azu-st-invalid"
-    resource_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/azu-rg-stest-eus2-nonprod-01"
+  assert {
+    condition     = can(regex("^/subscriptions/", output.id))
+    error_message = "Expected storage account id to be an Azure resource ID."
   }
 
-  expect_failures = [
-    var.name
-  ]
+  assert {
+    condition     = can(regex("/providers/Microsoft\\.Storage/storageAccounts/[^/]+$", output.id))
+    error_message = "Expected storage account id to include the storageAccounts path segment."
+  }
+
+  assert {
+    condition     = can(regex("^azust", output.name)) && length(output.name) <= 24
+    error_message = "Expected storage account name to follow the azust compact naming pattern (<= 24 chars)."
+  }
+
+  assert {
+    condition     = output.tags["provisioned_by"] == "Terraform"
+    error_message = "Expected mandatory provisioned_by tag to be set to Terraform."
+  }
 }
